@@ -211,7 +211,7 @@ export default function App() {
         'Build structured student profile registries with registration numbers, department data, and reference embeddings.',
         'Implement real-time face detection and recognition pipelines from camera streams.',
         'Automate daily attendance logging with secure cloud database synchronization.',
-        'Establish administrative dashboards for schools, faculty, and reporting.'
+        'Establish administrative dashboards for college, faculty, and reporting.'
       ],
       myRole: 'Lead student developer and system architecture designer responsible for workflow conceptualization, database schema definition, and computer vision pipeline research.',
       architecture: 'Client-server architecture where video frames captured from IP/CCTV cameras are processed via a Python OpenCV + face_recognition worker node, mapping detected face embeddings against a Firestore vector registry, and triggering real-time attendance logs.',
@@ -351,11 +351,11 @@ export default function App() {
       ]
     },
     {
-      id: 'furniture-showroom-strategy',
+      id: 'online-furniture-catalogue',
       number: '05',
-      title: 'Online Promotion Strategy for a Local Furniture Showroom',
-      category: 'Digital Marketing / Business Strategy',
-      categoryTag: 'Business Strategy',
+      title: 'Online Furniture Catalogue for a Local Furniture Showroom',
+      category: 'Furniture Catalogue',
+      categoryTag: 'Online Catalogue',
       image: '/images/projects/furniture-promotion.png',
       imageAlt: 'Furniture showroom promotion project preview',
       objective: 'Develop an online promotion strategy to improve the visibility of a local furniture showroom and attract customer enquiries.',
@@ -411,7 +411,7 @@ export default function App() {
     },
     {
       category: 'Developer Tools',
-      skills: ['Git', 'GitHub', 'VS Code', 'Vercel', 'Google AI Studio', 'Ollama']
+      skills: ['Git', 'GitHub', 'VS Code', 'Vercel', 'Ollama']
     }
   ];
 
@@ -621,9 +621,9 @@ export default function App() {
                 <span className="text-slate-600">·</span>
                 <span className="text-slate-300">Machine Learning</span>
                 <span className="text-slate-600">·</span>
-                <span className="text-slate-300">Web Development</span>
-                <span className="text-slate-600">·</span>
                 <span className="text-slate-300">Deep Learning</span>
+                <span className="text-slate-600">·</span>
+                <span className="text-slate-300">Web Development</span>
               </div>
             </div>
 
@@ -646,7 +646,8 @@ export default function App() {
                 Curious Mind. Practical Builder.
               </h2>
               <p className="text-slate-400 text-base mt-4 leading-relaxed">
-                As a third-year undergraduate specializing in Artificial Intelligence and Data Science at Mohamed Sathak A.J. College of Engineering, Chennai, I bridge theoretical concepts with hands-on technical execution.
+                As a third-year undergraduate specializing in Artificial Intelligence and Data Science at Mohamed Sathak A.J. College of Engineering, Chennai. I bridge theoretical concepts with hands-on technical execution.
+                
               </p>
             </motion.div>
 
@@ -713,7 +714,7 @@ export default function App() {
 
               {/* Project Filter Controls */}
               <div aria-label="Filter projects by category" className="flex flex-nowrap items-center gap-1.5 p-1.5 bg-[#0D121F] rounded-xl border border-slate-800 max-w-full overflow-x-auto">
-                {['All', 'AI & Computer Vision', 'Data Science / NLP', 'Web Development', 'Automation', 'Business Strategy'].map(cat => (
+                {['All', 'AI & Computer Vision', 'Data Science / NLP', 'Web Development', 'Automation', 'Online Catalogue'].map(cat => (
                   <button
                     key={cat}
                     onClick={() => setProjectFilter(cat)}
@@ -860,10 +861,10 @@ export default function App() {
                     <span className="text-xs font-mono text-blue-400">Technical Leadership</span>
                     <span className="text-xs text-slate-400">2025 - 2026</span>
                   </div>
-                  <h3 className="text-xl font-bold text-white">Event Coordinator — CloudSphere & Tamizh Hack Fest 2026</h3>
+                  <h3 className="text-xl font-bold text-white">Event Coordinator — CloudSphere & Thamizh Hack Fest 2026</h3>
                   <p className="text-sm font-medium text-slate-300">College Technical Symposium & Hackathon</p>
                   <p className="text-sm text-slate-400 leading-relaxed">
-                    Coordinated technical registrations, participant communications, team organization, and logistics for CloudSphere and Tamizh Hack Fest 2026, ensuring seamless event execution and fostering collaborative student coding environments.
+                    Coordinated technical registrations, participant communications, team organization, and logistics for CloudSphere and Thamizh Hack Fest 2026, ensuring seamless event execution and fostering collaborative student coding environments.
                   </p>
                 </div>
               </div>
@@ -940,9 +941,9 @@ export default function App() {
                 <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
                   <Users className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-bold text-white">Event Coordination — Tamizh Hack Fest 2026</h3>
+                <h3 className="text-lg font-bold text-white">Event Coordination — Thamizh Hack Fest 2026</h3>
                 <p className="text-sm text-slate-400 leading-relaxed">
-                  Managed participant registrations, team check-ins, communication workflows, and venue coordination for Tamizh Hack Fest 2026, facilitating a collaborative environment for student innovators.
+                  Managed participant registrations, team check-ins, communication workflows, and venue coordination for Thamizh Hack Fest 2026, facilitating a collaborative environment for student innovators.
                 </p>
               </div>
 
@@ -962,49 +963,51 @@ export default function App() {
         </section>
 
         {/* CONTACT SECTION */}
-        <section id="contact" aria-labelledby="contact-heading" className="relative isolate overflow-hidden border-b border-slate-800/60 bg-[#0A0E17]/50 py-20 sm:py-24 md:py-28">
-          <div className="mx-auto max-w-7xl px-6">
+        <section id="contact" aria-labelledby="contact-heading" className="relative isolate overflow-hidden border-b border-slate-800/60 bg-[#08111F] py-20 sm:py-24 md:py-28">
+          <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-blue-600/10 blur-[120px]" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[140px]" />
+          <div className="relative z-10 mx-auto max-w-7xl px-6">
             <div className="text-center">
               <h2 id="contact-heading" className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
                 Contact Me
               </h2>
-              <p className="mt-3 text-lg font-medium text-slate-400 sm:text-xl">
+              <p className="mt-3 text-lg font-medium text-slate-300 sm:text-xl">
                 Tell me about your next project.
               </p>
               <button
                 type="button"
                 onClick={copyEmailToClipboard}
-                className="group mt-6 inline-flex min-w-48 items-center justify-center gap-2.5 rounded-full border-2 border-violet-400 bg-violet-500/10 px-7 py-3.5 text-sm font-bold text-white shadow-[0_0_28px_rgba(139,92,246,0.35),inset_0_0_18px_rgba(139,92,246,0.12)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-violet-500/20 hover:shadow-[0_0_38px_rgba(139,92,246,0.5),inset_0_0_20px_rgba(139,92,246,0.18)] active:translate-y-0"
+                className="group mt-6 inline-flex min-w-48 items-center justify-center gap-2.5 rounded-full border border-cyan-300 bg-gradient-to-r from-cyan-400 to-blue-500 px-7 py-3.5 text-sm font-bold text-slate-950 shadow-[0_8px_28px_rgba(6,182,212,0.22)] transition-all duration-200 hover:-translate-y-0.5 hover:from-cyan-300 hover:to-blue-400 hover:shadow-[0_10px_36px_rgba(6,182,212,0.35)] active:translate-y-0"
                 aria-label={copiedEmail ? 'Email address copied' : 'Copy email address'}
               >
                 {copiedEmail ? 'Email copied' : 'Copy email'}
-                {copiedEmail ? <Check className="h-4 w-4 text-violet-200" /> : <Copy className="h-4 w-4 transition-transform group-hover:scale-110" />}
+                {copiedEmail ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4 transition-transform group-hover:scale-110" />}
               </button>
             </div>
 
             <div className="mt-20 grid gap-12 text-center sm:mt-24 sm:gap-8 md:grid-cols-2 lg:mt-28 lg:grid-cols-3 lg:gap-16">
               <div>
-                <h3 className="text-xl font-bold text-violet-400">Email</h3>
+                <h3 className="text-xl font-bold text-cyan-300">Email</h3>
                 <a
                   href="mailto:godwinjijo789@gmail.com"
-                  className="mt-2 inline-block break-all text-base font-medium text-slate-200 transition-colors hover:text-violet-300 sm:text-lg"
+                  className="mt-2 inline-block break-all text-base font-medium text-slate-200 transition-colors hover:text-cyan-300 sm:text-lg"
                 >
                   godwinjijo789@gmail.com
                 </a>
 
-                <h3 className="mt-8 text-xl font-bold text-violet-400">Location</h3>
+                <h3 className="mt-8 text-xl font-bold text-cyan-300">Location</h3>
                 <p className="mt-2 text-base font-medium text-slate-300 sm:text-lg">Chennai, Tamil Nadu, India</p>
               </div>
 
               <div>
-                <h3 className="text-xl font-bold text-violet-400">Social Media</h3>
+                <h3 className="text-xl font-bold text-cyan-300">Social Media</h3>
                 <ul className="mt-2 space-y-1.5">
                   <li>
                     <a
                       href="https://linkedin.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-violet-300"
+                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
                     >
                       LinkedIn <ArrowUpRight className="h-4 w-4" />
                     </a>
@@ -1014,7 +1017,7 @@ export default function App() {
                       href="https://github.com/godwinjijo789"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-violet-300"
+                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
                     >
                       GitHub <ArrowUpRight className="h-4 w-4" />
                     </a>
@@ -1023,13 +1026,13 @@ export default function App() {
               </div>
 
               <div className="md:col-span-2 md:mx-auto md:w-full md:max-w-lg lg:col-span-1 lg:max-w-none">
-                <h3 className="text-xl font-bold text-violet-400">Write Me &amp; We’ll Talk</h3>
+                <h3 className="text-xl font-bold text-cyan-300">Write Me &amp; We’ll Talk</h3>
                 <p className="mx-auto mt-2 max-w-xs text-base leading-7 text-slate-300">
                   Interested in working together? Send me a note and let’s make something useful.
                 </p>
                 <a
                   href="mailto:godwinjijo789@gmail.com"
-                  className="mt-3 inline-flex items-center gap-2 text-lg font-semibold text-slate-200 transition-colors hover:text-violet-300"
+                  className="mt-3 inline-flex items-center gap-2 text-lg font-semibold text-slate-200 transition-colors hover:text-cyan-300"
                 >
                   Get in touch <ArrowUpRight className="h-4 w-4" />
                 </a>
