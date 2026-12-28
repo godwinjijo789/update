@@ -13,6 +13,12 @@
     scroll-snap-align: start;
   }
 
+  @media (min-width: 1024px) {
+    .contact-last-section {
+      min-height: max(0px, calc(100svh - 12rem));
+    }
+  }
+
   :focus-visible {
     outline: 2px solid #22d3ee;
     outline-offset: 3px;

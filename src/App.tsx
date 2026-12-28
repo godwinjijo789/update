@@ -1371,7 +1371,7 @@ export default function App() {
         </section>
 
         {/* CONTACT SECTION */}
-        <section id="contact" aria-labelledby="contact-heading" className="portfolio-section relative isolate overflow-hidden border-b border-slate-800/60 bg-[#08111F] py-20 sm:py-24 md:py-28">
+        <section id="contact" aria-labelledby="contact-heading" className="contact-last-section portfolio-section relative isolate overflow-hidden border-b border-slate-800/60 bg-[#08111F] py-20 sm:py-24 md:py-28 lg:py-10">
           <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-blue-600/10 blur-[120px]" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[140px]" />
           <div className="relative z-10 mx-auto max-w-7xl px-6">
@@ -1393,7 +1393,7 @@ export default function App() {
               </button>
             </motion.div>
 
-            <div className="mt-20 grid gap-12 text-center sm:mt-24 sm:gap-8 md:grid-cols-2 lg:mt-28 lg:grid-cols-3 lg:gap-16">
+            <div className="mt-20 grid gap-12 text-center sm:mt-24 sm:gap-8 md:grid-cols-2 lg:mt-12 lg:grid-cols-3 lg:gap-10">
               <motion.div {...scrollReveal('left')}>
                 <h3 className="text-xl font-bold text-cyan-300">Email</h3>
                 <a
@@ -1455,8 +1455,8 @@ export default function App() {
       </MotionConfig>
 
       {/* FOOTER */}
-      <footer className="bg-[#05070B] border-t border-slate-800 py-12">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-8">
+      <footer className="portfolio-footer bg-[#05070B] border-t border-slate-800 py-12 lg:py-6">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-8 lg:gap-4">
           <div className="flex flex-col items-center md:items-start gap-1">
             <span className="text-base font-bold text-white">Godwin Jijo R</span>
             <span className="text-xs text-slate-400">AI & Data Science · Mohamed Sathak A.J. College of Engineering, Chennai</span>
