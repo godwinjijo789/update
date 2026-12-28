@@ -42,13 +42,24 @@ export default function App() {
   const [activeNav, setActiveNav] = useState('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [projectFilter, setProjectFilter] = useState('All');
+  const [previewProjectImage, setPreviewProjectImage] = useState<Project | null>(null);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [datasetViewerOpen, setDatasetViewerOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
   const touchGlowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!previewProjectImage) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewProjectImage(null);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [previewProjectImage]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -233,86 +244,81 @@ export default function App() {
       ]
     },
     {
-      id: 'certificate-in-bulk',
+      id: 'employee-salary-prediction',
       number: '02',
-      title: 'Certificate-in-Bulk',
-      category: 'Workflow Automation',
-      categoryTag: 'Automation',
-      image: '/images/projects/certificate-bulk.svg',
-      imageAlt: 'Illustration of a generated certificate and automation workflow',
-      objective: 'A certificate-related project intended to simplify repetitive certificate preparation for workshops, college events, and participants.',
-      description: 'Streamlined automation tool designed to eliminate manual certificate generation friction for college symposia, workshops, and hackathons.',
-      techStack: ['Python', 'Pandas', 'ReportLab / Pillow', 'Automation Scripts', 'CLI / GUI'],
-      githubUrl: 'https://github.com/godwinjijo789/Certificate-in-Bulk',
-      liveUrl: 'https://certificate-in-bulk-vert.vercel.app/',
-      overview: 'Certificate-in-Bulk is a utility toolkit built to parse participant CSV/Excel spreadsheets and automatically batch-generate personalized certificates with precise typographic placement.',
-      problemStatement: 'Event organizers waste hours manually typing participant names into design templates or struggling with rigid mail-merge plugins that frequently misalign text and break typography.',
+      title: 'Employee Salary Prediction and Hidden Pattern Discovery',      
+      category: 'Machine Learning & Data Analytics',
+      categoryTag: 'AI / ML',
+      image: '/images/projects/salary-prediction.png',
+      imageAlt: 'Employee salary prediction dashboard with machine learning models and data visualization charts',
+
+      objective: 'To predict employee salaries using machine learning techniques and discover hidden patterns in employee data based on experience, education, job roles, and other relevant factors.',
+
+      description: 'An intelligent machine learning and data analytics project designed to predict employee salaries, identify salary trends, and uncover meaningful relationships within workforce datasets.',
+
+      techStack: [
+        'Python',
+        'Pandas',
+        'NumPy',
+        'Scikit-learn',
+        'Matplotlib',
+        'Seaborn',
+        'Jupyter Notebook'
+      ],
+
+      githubUrl: 'https://github.com/godwinjijo789/Employee_Salary_Prediction',
+      liveUrl: 'https://salaryscope-emp.streamlit.app/',
+
+      overview: 'Employee Salary Prediction and Hidden Pattern Discovery is a machine learning project that analyzes employee datasets to estimate salary values and identify hidden relationships between professional experience, educational qualifications, job roles, and compensation. The system combines exploratory data analysis, statistical techniques, and predictive modelling to generate meaningful workforce insights.',
+
+      problemStatement: 'Organizations often face difficulties in determining appropriate employee salaries due to variations in experience, education, job roles, and market conditions. Traditional salary estimation methods may overlook important relationships and hidden patterns within employee datasets.',
+
       objectivesList: [
-        'Ingest participant lists effortlessly from standard CSV or Excel files.',
-        'Map dynamic participant names and metadata onto custom certificate templates.',
-        'Export high-resolution PDF certificates in batch folders ready for email distribution.'
+        'Collect, clean, and preprocess employee salary datasets.',
+        'Identify important factors influencing employee salaries.',
+        'Develop machine learning models for salary prediction.',
+        'Discover hidden patterns and relationships using exploratory data analysis.',
+        'Visualize salary distributions, correlations, and workforce trends.',
+        'Evaluate prediction models using suitable performance metrics.'
       ],
-      myRole: 'Sole creator and developer of the repository, handling script architecture, template coordinate mapping, and error-handling routines.',
-      architecture: 'Python-based batch processing engine using Pandas for data ingestion and Pillow/ReportLab for high-fidelity text rendering onto master templates.',
+
+      myRole: 'Responsible for dataset preprocessing, exploratory data analysis, feature selection, machine learning model development, performance evaluation, and visualization of analytical insights.',
+
+      architecture: 'A Python-based machine learning pipeline consisting of data collection, preprocessing, exploratory data analysis, feature engineering, regression model training, performance evaluation, salary prediction, and hidden pattern visualization.',
+
       featuresCompleted: [
-        'CSV/Excel data ingestion parser with column validation',
-        'Dynamic text positioning and multi-font support',
-        'Batch export generating individual PDF files with clean naming conventions',
-        'Open-source public repository release with clear documentation'
+        'Employee dataset cleaning and preprocessing',
+        'Missing value and duplicate record handling',
+        'Categorical feature encoding',
+        'Exploratory data analysis and statistical visualization',
+        'Correlation analysis to identify salary-influencing factors',
+        'Salary prediction using regression algorithms',
+        'Model evaluation using MAE, RMSE, and R-squared metrics',
+        'Hidden pattern discovery through data visualization'
       ],
+
       featuresPlanned: [
-        'Web-based drag-and-drop template editor interface',
-        'Direct automated email dispatch integration with SMTP / SendGrid',
-        'Custom badge generation module'
+        'Interactive salary prediction web application',
+        'Real-time salary estimation based on user inputs',
+        'Advanced employee segmentation using clustering algorithms',
+        'Interactive workforce analytics dashboard',
+        'Salary fairness and pay-gap analysis'
       ],
-      challenges: 'Handling long participant names that overflow standard certificate name bounds, resolved by implementing dynamic font-size scaling and text bounding box wrapping.',
+
+      challenges: 'Handling missing values, inconsistent salary records, categorical variables, outliers, and differences in salary distributions. Applying suitable preprocessing, feature encoding, and model evaluation techniques to improve prediction reliability.',
+
       futureImprovements: [
-        'Adding a React frontend wrapper for non-technical event coordinators.',
-        'Cloud storage integration for instant ZIP downloads.'
-      ]
-    },
-    {
-      id: 'sana-pets',
-      number: '03',
-      title: 'Sana Pets',
-      category: 'Web Development',
-      categoryTag: 'Web Development',
-      image: '/images/projects/sana-pets.png',
-      imageAlt: 'Sana Pets project preview',
-      objective: 'A pet-business website concept for presenting a pet business and its offerings online.',
-      description: 'A modern, responsive web application concept crafted for a specialized pet care and services business with administrator access control.',
-      techStack: ['React', 'Vite', 'Tailwind CSS', 'Firebase', 'JavaScript'],
-      githubUrl: 'https://github.com/godwinjijo789/sana-pets-accessories',
-      liveUrl: 'https://sana-pets-accessories.vercel.app/',
-      overview: 'Sana Pets provides an elegant digital storefront and service showcase for pet care, grooming, and specialized nutrition offerings.',
-      problemStatement: 'Local pet care providers lack professional, fast-loading digital web presence that clearly communicates services without bloated e-commerce carts.',
-      objectivesList: [
-        'Design a clean, warm, and inviting user interface tailored for pet lovers.',
-        'Present pet services, care tips, and consultation booking inquiries cleanly.',
-        'Provide secure administrator access for the first two authorized users to update offerings.'
-      ],
-      myRole: 'Frontend developer and system designer responsible for UI component architecture, Tailwind styling, and Firebase authentication setup.',
-      architecture: 'Single-page React application powered by Vite and styled with Tailwind CSS, utilizing Firebase for secure administrator authentication.',
-      featuresCompleted: [
-        'Responsive mobile-first layout with clean typography',
-        'Service showcase grid with detailed descriptions and pricing cards',
-        'Secure admin login portal restricted to authorized management accounts',
-        'Inquiry contact form with instant validation'
-      ],
-      featuresPlanned: [
-        'Online appointment scheduling calendar integration',
-        'Customer review testimonial submission workflow',
-        'Pet adoption showcase board'
-      ],
-      challenges: 'Ensuring seamless mobile responsiveness across varying tablet and phone screen dimensions for media-rich pet galleries.',
-      futureImprovements: [
-        'Adding multi-language support for regional pet owners.',
-        'Real-time chat widget for quick customer consultations.'
+        'Integrating advanced machine learning algorithms such as XGBoost and Gradient Boosting.',
+        'Developing an interactive frontend using Streamlit or React.',
+        'Expanding the dataset across multiple industries and geographical locations.',
+        'Implementing explainable AI techniques to understand salary predictions.',
+        'Deploying the prediction system on a cloud platform.',
+        'Integrating real-time market salary data for improved predictions.'
       ]
     },
     {
       id: 'movie-audience-review-dataset',
-      number: '04',
+      number: '03',
       title: 'Movie Audience Review Dataset',
       category: 'Data Preparation / Natural Language Processing',
       categoryTag: 'Data Science / NLP',
@@ -348,6 +354,45 @@ export default function App() {
       futureImprovements: [
         'Publishing the cleaned dataset on Hugging Face and GitHub for student researchers.',
         'Training a fine-tuned distilBERT sentiment classifier on the expanded corpus.'
+      ]
+    },
+    {
+      id: 'sana-pets',
+      number: '04',
+      title: 'Sana Pets',
+      category: 'Web Development',
+      categoryTag: 'Web Development',
+      image: '/images/projects/sana-pets.png',
+      imageAlt: 'Sana Pets project preview',
+      objective: 'A pet-business website concept for presenting a pet business and its offerings online.',
+      description: 'A modern, responsive web application concept crafted for a specialized pet care and services business with administrator access control.',
+      techStack: ['React', 'Vite', 'Tailwind CSS', 'Firebase', 'JavaScript'],
+      githubUrl: 'https://github.com/godwinjijo789/sana-pets-accessories',
+      liveUrl: 'https://sana-pets-accessories.vercel.app/',
+      overview: 'Sana Pets provides an elegant digital storefront and service showcase for pet care, grooming, and specialized nutrition offerings.',
+      problemStatement: 'Local pet care providers lack professional, fast-loading digital web presence that clearly communicates services without bloated e-commerce carts.',
+      objectivesList: [
+        'Design a clean, warm, and inviting user interface tailored for pet lovers.',
+        'Present pet services, care tips, and consultation booking inquiries cleanly.',
+        'Provide secure administrator access for the first two authorized users to update offerings.'
+      ],
+      myRole: 'Frontend developer and system designer responsible for UI component architecture, Tailwind styling, and Firebase authentication setup.',
+      architecture: 'Single-page React application powered by Vite and styled with Tailwind CSS, utilizing Firebase for secure administrator authentication.',
+      featuresCompleted: [
+        'Responsive mobile-first layout with clean typography',
+        'Service showcase grid with detailed descriptions and pricing cards',
+        'Secure admin login portal restricted to authorized management accounts',
+        'Inquiry contact form with instant validation'
+      ],
+      featuresPlanned: [
+        'Online appointment scheduling calendar integration',
+        'Customer review testimonial submission workflow',
+        'Pet adoption showcase board'
+      ],
+      challenges: 'Ensuring seamless mobile responsiveness across varying tablet and phone screen dimensions for media-rich pet galleries.',
+      futureImprovements: [
+        'Adding multi-language support for regional pet owners.',
+        'Real-time chat widget for quick customer consultations.'
       ]
     },
     {
@@ -391,10 +436,6 @@ export default function App() {
       ]
     }
   ];
-
-  const filteredProjects = projectFilter === 'All' 
-    ? projectsData 
-    : projectsData.filter(p => p.categoryTag === projectFilter);
 
   const skillsData = [
     {
@@ -634,22 +675,39 @@ export default function App() {
         <section id="about" className="pt-10 pb-16 md:pt-14 md:pb-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
           <div className="max-w-7xl mx-auto px-6">
             
-            <motion.div 
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="max-w-3xl mb-10 md:mb-12"
-            >
-              <span className="text-xs font-mono text-cyan-400 tracking-wider">01 // ABOUT ME</span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">
-                Curious Mind. Practical Builder.
-              </h2>
-              <p className="text-slate-400 text-base mt-4 leading-relaxed">
-                As a third-year undergraduate specializing in Artificial Intelligence and Data Science at Mohamed Sathak A.J. College of Engineering, Chennai. I bridge theoretical concepts with hands-on technical execution.
-                
-              </p>
-            </motion.div>
+            <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] items-center gap-8 mb-10 md:mb-12">
+              <motion.div 
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="max-w-3xl"
+              >
+                <span className="text-xs font-mono text-cyan-400 tracking-wider">01 // ABOUT ME</span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">
+                  Curious Mind. Practical Builder.
+                </h2>
+                <p className="text-slate-400 text-base mt-4 leading-relaxed">
+                  As a third-year undergraduate specializing in Artificial Intelligence and Data Science at Mohamed Sathak A.J. College of Engineering, Chennai. I bridge theoretical concepts with hands-on technical execution.
+                  
+                </p>
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6 }}
+                className="relative justify-self-center md:justify-self-end"
+              >
+                <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 opacity-50 blur-md" />
+                <img
+                  src="/images/profile.jpeg"
+                  alt="Godwin Jijo R"
+                  className="relative w-52 h-52 sm:w-56 sm:h-56 rounded-2xl object-cover object-top border-2 border-slate-700 shadow-2xl"
+                />
+              </motion.div>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {[
@@ -712,28 +770,11 @@ export default function App() {
                 </p>
               </div>
 
-              {/* Project Filter Controls */}
-              <div aria-label="Filter projects by category" className="flex flex-nowrap items-center gap-1.5 p-1.5 bg-[#0D121F] rounded-xl border border-slate-800 max-w-full overflow-x-auto">
-                {['All', 'AI & Computer Vision', 'Data Science / NLP', 'Web Development', 'Automation', 'Online Catalogue'].map(cat => (
-                  <button
-                    key={cat}
-                    onClick={() => setProjectFilter(cat)}
-                    aria-pressed={projectFilter === cat}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                      projectFilter === cat 
-                        ? 'bg-blue-600 text-white shadow-md' 
-                        : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
             </motion.div>
 
             {/* Projects Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredProjects.map((project, idx) => (
+              {projectsData.map((project, idx) => (
                 <motion.div 
                   key={project.id}
                   initial={{ opacity: 0, y: 30 }}
@@ -745,14 +786,23 @@ export default function App() {
                 >
                   <div className="flex flex-col gap-4">
                     
-                    <div className="flex justify-center -mx-2 -mt-2 mb-1 overflow-hidden rounded-xl border border-slate-800/80 bg-[#080C15]">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewProjectImage(project)}
+                      aria-label={`View full-size image for ${project.title}`}
+                      className="relative flex justify-center -mx-8 -mt-8 mb-1 overflow-hidden rounded-t-2xl border border-slate-800/80 bg-[#080C15] cursor-zoom-in"
+                    >
                       <img
                         src={project.image}
                         alt={project.imageAlt}
                         loading="lazy"
                         className="h-40 w-full object-cover sm:h-44"
                       />
-                    </div>
+                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-950/85 px-2.5 py-1.5 text-xs font-medium text-white">
+                        <Eye className="h-3.5 w-3.5" />
+                        View full size
+                      </span>
+                    </button>
 
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-mono text-cyan-400 font-bold">{project.number}</span>
@@ -859,7 +909,7 @@ export default function App() {
                 <div className="p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-mono text-blue-400">Technical Leadership</span>
-                    <span className="text-xs text-slate-400">2025 - 2026</span>
+                    <span className="text-xs text-slate-400">2026 - 2027</span>
                   </div>
                   <h3 className="text-xl font-bold text-white">Event Coordinator — CloudSphere & Thamizh Hack Fest 2026</h3>
                   <p className="text-sm font-medium text-slate-300">College Technical Symposium & Hackathon</p>
@@ -972,7 +1022,7 @@ export default function App() {
                 Contact Me
               </h2>
               <p className="mt-3 text-lg font-medium text-slate-300 sm:text-xl">
-                Tell me about your next project.
+                Let's turn data into meaningful insights.
               </p>
               <button
                 type="button"
@@ -1028,7 +1078,7 @@ export default function App() {
               <div className="md:col-span-2 md:mx-auto md:w-full md:max-w-lg lg:col-span-1 lg:max-w-none">
                 <h3 className="text-xl font-bold text-cyan-300">Write Me &amp; We’ll Talk</h3>
                 <p className="mx-auto mt-2 max-w-xs text-base leading-7 text-slate-300">
-                  Interested in working together? Send me a note and let’s make something useful.
+                  Interested in Data Science, AI, or Machine Learning? Let's connect and build intelligent solutions together.
                 </p>
                 <a
                   href="mailto:godwinjijo789@gmail.com"
@@ -1115,6 +1165,14 @@ export default function App() {
             </div>
 
             <div className="p-6 sm:p-8 overflow-y-auto space-y-8">
+              <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#07090E]">
+                <img
+                  src={selectedProject.image}
+                  alt={selectedProject.imageAlt}
+                  className="block h-auto max-h-[65vh] w-full object-contain"
+                />
+              </div>
+
               <div>
                 <h4 className="text-xs font-mono text-cyan-400 tracking-wider mb-2">01. OVERVIEW</h4>
                 <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{selectedProject.overview}</p>
@@ -1220,6 +1278,40 @@ export default function App() {
 
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {previewProjectImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Full-size image for ${previewProjectImage.title}`}
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-3 backdrop-blur-sm sm:p-6"
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewProjectImage(null)}
+            aria-label="Close full-size image"
+            className="absolute inset-0 h-full w-full cursor-zoom-out"
+          />
+          <div className="relative z-10 flex max-h-full max-w-full flex-col items-center gap-3">
+            <div className="flex w-full items-center justify-between gap-4 text-white">
+              <h2 className="text-sm font-semibold sm:text-base">{previewProjectImage.title}</h2>
+              <button
+                type="button"
+                onClick={() => setPreviewProjectImage(null)}
+                aria-label="Close full-size image"
+                className="rounded-lg bg-slate-800/80 p-2 text-slate-200 transition-colors hover:bg-slate-700 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <img
+              src={previewProjectImage.image}
+              alt={previewProjectImage.imageAlt}
+              className="max-h-[calc(100vh-6rem)] max-w-[96vw] object-contain"
+            />
           </div>
         </div>
       )}
