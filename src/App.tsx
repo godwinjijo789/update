@@ -3,15 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { motion, AnimatePresence, MotionConfig, useAnimationControls, useScroll, useTransform } from 'motion/react';
 import { 
   Terminal, Cpu, Database, Globe, Layers, GitBranch, Download, 
   ExternalLink, Github, Mail, Linkedin, Phone, MapPin, Award, 
   BookOpen, Code2, CheckCircle2, ChevronRight, X, ArrowUp, 
-  Menu, Sparkles, Send, FileText, Eye, Layers as LayersIcon,
+  Menu, Sparkles, Send, FileText, Layers as LayersIcon,
   Server, Shield, Users, Calendar, ArrowRight, Check, Copy, ArrowUpRight
 } from 'lucide-react';
+
+const CARD_SLIDE_DURATION = 1.1;
+const CARD_SLIDE_INTERVAL = 2000;
 
 interface Project {
   id: string;
@@ -38,28 +41,409 @@ interface Project {
   hasDataset?: boolean;
 }
 
+const scrollReveal = (from: 'left' | 'right' | 'up' = 'left', delay = 0) => ({
+  initial: {
+    opacity: 0,
+    x: from === 'left' ? -32 : from === 'right' ? 32 : 0,
+    y: from === 'up' ? 20 : 0
+  },
+  whileInView: { opacity: 1, x: 0, y: 0 },
+  viewport: { once: true, amount: 0.15 },
+  transition: { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] as const }
+});
+
+function EducationScrollCard({
+  children,
+  direction,
+  className
+}: {
+  children: React.ReactNode;
+  direction: 'left' | 'right';
+  className: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start 90%', 'center 55%']
+  });
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  useEffect(() => {
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => setPrefersReducedMotion(motionPreference.matches);
+
+    updatePreference();
+    motionPreference.addEventListener('change', updatePreference);
+    return () => motionPreference.removeEventListener('change', updatePreference);
+  }, []);
+  const sideOffset = typeof window === 'undefined'
+    ? 72
+    : Math.min(110, Math.max(40, window.innerWidth * 0.12));
+  const x = useTransform(
+    scrollYProgress,
+    [0, 0.72, 1],
+    [direction === 'left' ? -sideOffset : sideOffset, 0, 0]
+  );
+  const opacity = useTransform(scrollYProgress, [0, 0.72, 1], [0.35, 1, 1]);
+  const scale = useTransform(scrollYProgress, [0, 0.72, 1], [0.96, 1, 1]);
+  const highlightOpacity = useTransform(scrollYProgress, [0, 0.45, 0.78, 1], [0, 0.8, 0.4, 0]);
+
+  return (
+    <motion.div
+      ref={ref}
+      style={{
+        x: prefersReducedMotion ? 0 : x,
+        opacity: prefersReducedMotion ? 1 : opacity,
+        scale: prefersReducedMotion ? 1 : scale
+      }}
+      className={className}
+    >
+      {children}
+      <motion.div
+        aria-hidden="true"
+        className="education-scroll-highlight pointer-events-none absolute inset-0 rounded-2xl"
+        style={{ opacity: prefersReducedMotion ? 0 : highlightOpacity }}
+      />
+    </motion.div>
+  );
+}
+
+function ResponsiveCardCarousel({
+  children,
+  direction,
+  className = '',
+  desktopCards = 3
+}: {
+  children: React.ReactNode;
+  direction: 'left' | 'right';
+  className?: string;
+  desktopCards?: number;
+}) {
+  const cards = React.Children.toArray(children);
+  const [index, setIndex] = useState(cards.length);
+  const [slideWidth, setSlideWidth] = useState(0);
+  const [cardsPerView, setCardsPerView] = useState(1);
+  const [isInteractionPaused, setIsInteractionPaused] = useState(false);
+  const [isHoverPaused, setIsHoverPaused] = useState(false);
+  const [isFocusPaused, setIsFocusPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [isResetting, setIsResetting] = useState(true);
+  const [enteredCards, setEnteredCards] = useState<number[]>([]);
+  const trackControls = useAnimationControls();
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const swipeStartX = useRef<number | null>(null);
+  const swipeMoved = useRef(false);
+  const touchInteraction = useRef(false);
+  const trackIsAnimating = useRef(false);
+  const resumeExistingSlide = useRef(false);
+  const manualNavigationPending = useRef(false);
+  const resumeTimer = useRef<number | null>(null);
+  const entryTimer = useRef<number | null>(null);
+  const previousVisibleCards = useRef<number[]>([]);
+  const step = direction === 'left' ? 1 : -1;
+  const isPaused = isInteractionPaused || isHoverPaused || isFocusPaused;
+
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+
+    const updateMetrics = () => {
+      const width = viewport.clientWidth;
+      const mobile = window.innerWidth < 768;
+      const maxCards = mobile ? 1 : window.innerWidth < 1024 ? 2 : desktopCards;
+      const fittedCards = Math.max(1, Math.floor((width + 32) / 312));
+      const visibleCards = Math.min(cards.length, maxCards, fittedCards);
+
+      setCardsPerView(visibleCards);
+      setSlideWidth((width - 32 * (visibleCards - 1)) / visibleCards);
+    };
+
+    const observer = new ResizeObserver(updateMetrics);
+    observer.observe(viewport);
+    window.addEventListener('resize', updateMetrics);
+    updateMetrics();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateMetrics);
+    };
+  }, [cards.length, desktopCards]);
+
+  useEffect(() => {
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updateMotion = () => setReducedMotion(motionQuery.matches);
+
+    updateMotion();
+    motionQuery.addEventListener('change', updateMotion);
+    return () => {
+      motionQuery.removeEventListener('change', updateMotion);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cards.length < 2 || isPaused || reducedMotion) return;
+
+    const timer = window.setInterval(() => {
+      setIndex(current => current + step);
+    }, CARD_SLIDE_INTERVAL);
+    return () => window.clearInterval(timer);
+  }, [cards.length, isPaused, reducedMotion, step]);
+
+  useEffect(() => {
+    if (!isResetting) return;
+    const frame = window.requestAnimationFrame(() => setIsResetting(false));
+    return () => window.cancelAnimationFrame(frame);
+  }, [isResetting]);
+
+  useEffect(() => {
+    if (!slideWidth) return;
+
+    if (isPaused && !manualNavigationPending.current) {
+      if (trackIsAnimating.current) resumeExistingSlide.current = true;
+      trackControls.stop();
+      trackIsAnimating.current = false;
+      return;
+    }
+
+    manualNavigationPending.current = false;
+    trackControls.start(
+      { x: -index * (slideWidth + 32) },
+      isResetting || reducedMotion
+        ? { duration: 0 }
+        : { duration: CARD_SLIDE_DURATION, ease: [0.22, 1, 0.36, 1] }
+    );
+  }, [index, isPaused, isResetting, reducedMotion, slideWidth, trackControls]);
+
+  useLayoutEffect(() => {
+    const visibleCards = Array.from(
+      { length: cardsPerView },
+      (_, offset) => (index + offset) % cards.length
+    );
+    const enteringCards = visibleCards.filter(card => !previousVisibleCards.current.includes(card));
+    previousVisibleCards.current = visibleCards;
+
+    if (enteringCards.length === 0) return;
+
+    setEnteredCards(enteringCards);
+  }, [cards.length, cardsPerView, index]);
+
+  useEffect(() => {
+    if (entryTimer.current !== null) {
+      window.clearTimeout(entryTimer.current);
+      entryTimer.current = null;
+    }
+    if (enteredCards.length === 0 || isPaused) return;
+
+    entryTimer.current = window.setTimeout(() => {
+      setEnteredCards([]);
+      entryTimer.current = null;
+    }, 1450);
+  }, [enteredCards, isPaused]);
+
+  useEffect(() => () => {
+    if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
+    if (entryTimer.current !== null) window.clearTimeout(entryTimer.current);
+  }, []);
+
+  const pauseAndResume = (manualNavigation = false, restartTimer = true) => {
+    if (!isPaused) {
+      resumeExistingSlide.current = trackIsAnimating.current;
+    }
+    if (manualNavigation) {
+      manualNavigationPending.current = true;
+      resumeExistingSlide.current = true;
+    }
+    setIsInteractionPaused(true);
+    setIsHoverPaused(false);
+    setIsFocusPaused(false);
+    if (!restartTimer) return;
+    if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => {
+      const advanceImmediately = !resumeExistingSlide.current;
+      resumeExistingSlide.current = false;
+      setIsInteractionPaused(false);
+      setIsHoverPaused(false);
+      setIsFocusPaused(false);
+      if (advanceImmediately) setIndex(current => current + step);
+      resumeTimer.current = null;
+    }, 5000);
+  };
+
+  const trackCards = [...cards, ...cards, ...cards];
+  const activeCardIndex = cards.length
+    ? ((index % cards.length) + cards.length) % cards.length
+    : 0;
+
+  const handleAnimationComplete = () => {
+    const normalizedIndex = index >= cards.length * 2
+      ? index - cards.length
+      : index < cards.length ? index + cards.length : index;
+    if (normalizedIndex === index) return;
+
+    trackIsAnimating.current = false;
+    setIsResetting(true);
+    setIndex(normalizedIndex);
+  };
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch') return;
+    touchInteraction.current = true;
+    swipeMoved.current = false;
+    pauseAndResume();
+    swipeStartX.current = event.clientX;
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (swipeStartX.current === null) {
+      if (event.pointerType === 'touch') pauseAndResume();
+      return;
+    }
+    const deltaX = event.clientX - swipeStartX.current;
+    swipeStartX.current = null;
+
+    if (Math.abs(deltaX) > 48 && cards.length > 1) {
+      swipeMoved.current = true;
+      setIndex(current => current + (deltaX < 0 ? step : -step));
+      pauseAndResume(true, false);
+      window.setTimeout(() => { swipeMoved.current = false; }, 500);
+    }
+  };
+
+  const handleIndicatorClick = (cardIndex: number) => {
+    const changedCard = activeCardIndex !== cardIndex;
+    if (changedCard) setIndex(cards.length + cardIndex);
+    pauseAndResume(changedCard);
+  };
+
+  if (cards.length === 0) return null;
+
+  return (
+    <>
+      <div
+        ref={viewportRef}
+        className={`scroll-card-viewport overflow-hidden touch-pan-y ${isPaused ? 'is-carousel-paused' : ''} ${className}`}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => {
+          swipeStartX.current = null;
+          touchInteraction.current = false;
+        }}
+        onMouseEnter={() => setIsHoverPaused(true)}
+        onMouseLeave={() => setIsHoverPaused(false)}
+        onFocusCapture={() => setIsFocusPaused(true)}
+        onBlurCapture={event => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setIsFocusPaused(false);
+          }
+        }}
+        onClickCapture={event => {
+          if (swipeMoved.current) {
+            event.preventDefault();
+            event.stopPropagation();
+            swipeMoved.current = false;
+            touchInteraction.current = false;
+            return;
+          }
+          if (touchInteraction.current) {
+            touchInteraction.current = false;
+            return;
+          }
+          pauseAndResume();
+        }}
+      >
+        <motion.div
+          className="scroll-card-track is-horizontal"
+          style={{ gap: 32 }}
+          aria-live="off"
+          initial={false}
+          animate={trackControls}
+          onAnimationStart={() => { trackIsAnimating.current = true; }}
+          onAnimationComplete={() => {
+            trackIsAnimating.current = false;
+            if (!isPaused) handleAnimationComplete();
+          }}
+        >
+          {trackCards.map((card, slideIndex) => {
+            const isVisible = slideIndex >= index && slideIndex < index + cardsPerView;
+            const isEntering = isVisible &&
+              enteredCards.includes(slideIndex % cards.length) &&
+              !reducedMotion;
+
+            return (
+              <div
+                key={slideIndex}
+                aria-hidden={slideIndex < index || slideIndex >= index + cardsPerView}
+                inert={slideIndex < index || slideIndex >= index + cardsPerView}
+                className="scroll-card-slide flex shrink-0"
+                style={{ width: slideWidth || '100%' }}
+              >
+                <div
+                  className={`carousel-card-motion-layer relative h-full w-full ${
+                    isVisible ? 'is-visible' : ''
+                  } ${isEntering ? 'is-entering' : ''} ${
+                    direction === 'left' ? 'entry-from-right' : 'entry-from-left'
+                  }`}
+                >
+                  {card}
+                  <motion.div
+                    aria-hidden="true"
+                    className={`card-entry-effect pointer-events-none absolute inset-0 z-10 ${
+                      isEntering ? 'is-entering' : ''
+                    }`}
+                    initial={false}
+                    animate={{ opacity: isEntering ? 1 : 0 }}
+                    transition={reducedMotion
+                      ? { duration: 0 }
+                      : { duration: isEntering ? 0.12 : 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </motion.div>
+      </div>
+
+      {cards.length > 1 && (
+        <div
+          className="mt-5 flex justify-center gap-2"
+          aria-label="Carousel position"
+          onMouseEnter={() => setIsHoverPaused(true)}
+          onMouseLeave={() => setIsHoverPaused(false)}
+          onFocusCapture={() => setIsFocusPaused(true)}
+          onBlurCapture={event => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setIsFocusPaused(false);
+            }
+          }}
+        >
+          {cards.map((_, cardIndex) => (
+            <button
+              key={cardIndex}
+              type="button"
+              onClick={() => handleIndicatorClick(cardIndex)}
+              aria-label={`Show card ${cardIndex + 1} of ${cards.length}`}
+              aria-current={activeCardIndex === cardIndex ? 'true' : undefined}
+              className={`h-2 rounded-full transition-all ${
+                activeCardIndex === cardIndex ? 'w-6 bg-cyan-400' : 'w-2 bg-slate-600 hover:bg-slate-400'
+              }`}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function App() {
   const [activeNav, setActiveNav] = useState('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [previewProjectImage, setPreviewProjectImage] = useState<Project | null>(null);
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [datasetViewerOpen, setDatasetViewerOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
   const touchGlowRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!previewProjectImage) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setPreviewProjectImage(null);
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [previewProjectImage]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -588,9 +972,10 @@ export default function App() {
         )}
       </header>
 
+      <MotionConfig reducedMotion="user">
       <main id="main-content" tabIndex={-1}>
         {/* HERO SECTION */}
-        <section id="home" className="relative pt-12 pb-12 md:pt-20 md:pb-16 overflow-hidden border-b border-slate-800/60">
+        <section id="home" className="portfolio-section relative pt-12 pb-12 md:pt-20 md:pb-16 overflow-hidden border-b border-slate-800/60">
           {/* Subtle background glow gradients */}
           <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-600/10 blur-[140px] rounded-full pointer-events-none" />
           <div className="absolute top-1/3 right-10 w-[400px] h-[400px] bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none" />
@@ -598,7 +983,7 @@ export default function App() {
           <div className="max-w-6xl mx-auto px-6 relative z-10 flex flex-col items-center md:flex-row md:items-center md:gap-14">
             
             {/* Profile image appears above the intro on mobile and to its right on desktop. */}
-            <div className="relative group mb-8 md:mb-0 md:order-last md:shrink-0">
+            <motion.div {...scrollReveal('right')} className="relative group mb-8 md:mb-0 md:order-last md:shrink-0">
               <div className="absolute -inset-1.5 rounded-3xl bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 opacity-60 blur-lg group-hover:opacity-100 transition-opacity" />
               <div className="relative w-56 h-72 sm:w-64 sm:h-80 lg:w-72 lg:h-96 rounded-2xl overflow-hidden border-2 border-slate-700 bg-[#0D121F] shadow-2xl">
                 <img
@@ -607,10 +992,10 @@ export default function App() {
                   className="w-full h-full object-cover object-top"
                 />
               </div>
-            </div>
+            </motion.div>
 
             {/* Typography & CTAs */}
-            <div className="flex flex-col items-center gap-6 text-center md:flex-1 md:items-start md:text-left">
+            <motion.div {...scrollReveal('left')} className="flex flex-col items-center gap-6 text-center md:flex-1 md:items-start md:text-left">
               <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-800/60 border border-slate-700/60 text-cyan-400 text-xs font-mono tracking-wider w-fit">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>HELLO, I'M</span>
@@ -666,23 +1051,17 @@ export default function App() {
                 <span className="text-slate-600">·</span>
                 <span className="text-slate-300">Web Development</span>
               </div>
-            </div>
+            </motion.div>
 
           </div>
         </section>
 
         {/* ABOUT ME SECTION */}
-        <section id="about" className="pt-10 pb-16 md:pt-14 md:pb-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
+        <section id="about" className="portfolio-section pt-10 pb-16 md:pt-14 md:pb-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
           <div className="max-w-7xl mx-auto px-6">
             
             <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] items-center gap-8 mb-10 md:mb-12">
-              <motion.div 
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="max-w-3xl"
-              >
+              <motion.div {...scrollReveal('left')} className="max-w-3xl">
                 <span className="text-xs font-mono text-cyan-400 tracking-wider">01 // ABOUT ME</span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">
                   Curious Mind. Practical Builder.
@@ -693,13 +1072,7 @@ export default function App() {
                 </p>
               </motion.div>
 
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="relative justify-self-center md:justify-self-end"
-              >
+              <motion.div {...scrollReveal('right')} className="relative justify-self-center md:justify-self-end">
                 <div className="absolute -inset-1 rounded-2xl bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 opacity-50 blur-md" />
                 <img
                   src="/images/profile.jpeg"
@@ -709,7 +1082,7 @@ export default function App() {
               </motion.div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <ResponsiveCardCarousel direction="right" desktopCards={3}>
               {[
                 {
                   icon: <Cpu className="w-6 h-6" />,
@@ -729,11 +1102,7 @@ export default function App() {
               ].map((card, idx) => (
                 <motion.div 
                   key={idx}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.6, delay: idx * 0.15 }}
-                  className="p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4"
+                  className="h-full p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4"
                 >
                   <div className="w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
                     {card.icon}
@@ -744,22 +1113,16 @@ export default function App() {
                   </p>
                 </motion.div>
               ))}
-            </div>
+            </ResponsiveCardCarousel>
 
           </div>
         </section>
 
         {/* PROJECTS SECTION */}
-        <section id="projects" className="py-16 md:py-20 border-b border-slate-800/60">
+        <section id="projects" className="portfolio-section py-16 md:py-20 border-b border-slate-800/60">
           <div className="max-w-7xl mx-auto px-6">
             
-            <motion.div 
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.6 }}
-              className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-12 gap-6"
-            >
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-12 gap-6">
               <div>
                 <span className="text-xs font-mono text-cyan-400 tracking-wider">02 // PORTFOLIO</span>
                 <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">
@@ -770,39 +1133,26 @@ export default function App() {
                 </p>
               </div>
 
-            </motion.div>
+            </div>
 
             {/* Projects Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {projectsData.map((project, idx) => (
+            <ResponsiveCardCarousel direction="left" className="w-full" desktopCards={3}>
+              {projectsData.map((project) => (
                 <motion.div 
                   key={project.id}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.6, delay: (idx % 3) * 0.1 }}
-                  whileHover={{ scale: 1.02, y: -4 }}
-                  className="group rounded-2xl bg-[#0D121F] border border-slate-800 hover:border-cyan-500/50 hover:shadow-2xl hover:shadow-cyan-500/10 transition-all p-8 flex flex-col justify-between shadow-xl"
+                  whileHover={{ y: -4 }}
+                  className="group h-full min-h-[440px] rounded-2xl bg-[#0D121F] border border-slate-800 hover:border-cyan-500/50 hover:shadow-2xl hover:shadow-cyan-500/10 transition-all p-8 flex flex-col justify-between shadow-xl"
                 >
                   <div className="flex flex-col gap-4">
                     
-                    <button
-                      type="button"
-                      onClick={() => setPreviewProjectImage(project)}
-                      aria-label={`View full-size image for ${project.title}`}
-                      className="relative flex justify-center -mx-8 -mt-8 mb-1 overflow-hidden rounded-t-2xl border border-slate-800/80 bg-[#080C15] cursor-zoom-in"
-                    >
+                    <div className="flex justify-center -mx-8 -mt-8 mb-1 overflow-hidden rounded-t-2xl border border-slate-800/80 bg-[#080C15]">
                       <img
                         src={project.image}
                         alt={project.imageAlt}
                         loading="lazy"
                         className="h-40 w-full object-cover sm:h-44"
                       />
-                      <span className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-lg bg-slate-950/85 px-2.5 py-1.5 text-xs font-medium text-white">
-                        <Eye className="h-3.5 w-3.5" />
-                        View full size
-                      </span>
-                    </button>
+                    </div>
 
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-mono text-cyan-400 font-bold">{project.number}</span>
@@ -812,10 +1162,6 @@ export default function App() {
                     <h3 className="text-xl font-bold text-white group-hover:text-cyan-400 transition-colors">
                       {project.title}
                     </h3>
-
-                    <p className="text-sm text-slate-400 leading-relaxed line-clamp-3">
-                      {project.description}
-                    </p>
 
                     <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-slate-400 font-mono">
                       {project.techStack.slice(0, 3).map((tech, i) => (
@@ -866,13 +1212,13 @@ export default function App() {
                   </div>
                 </motion.div>
               ))}
-            </div>
+            </ResponsiveCardCarousel>
 
           </div>
         </section>
 
         {/* EXPERIENCE & EDUCATION SECTION */}
-        <section id="experience" className="py-16 md:py-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
+        <section id="experience" className="portfolio-section py-16 md:py-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
           <div className="max-w-7xl mx-auto px-6">
             
             <div className="max-w-3xl mb-10 md:mb-12">
@@ -890,7 +1236,10 @@ export default function App() {
               {/* Education Entry */}
               <div className="relative">
                 <div className="absolute -left-[31px] md:-left-[47px] top-1.5 w-4 h-4 rounded-full bg-cyan-400 border-4 border-[#07090E]" />
-                <div className="p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4">
+                <EducationScrollCard
+                  direction="left"
+                  className="relative p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-mono text-cyan-400">III Year Undergraduate</span>
                     <span className="text-xs text-slate-400">Chennai, Tamil Nadu, India</span>
@@ -900,13 +1249,16 @@ export default function App() {
                   <p className="text-sm text-slate-400 leading-relaxed">
                     Currently pursuing third-year studies focusing on machine learning foundations, data structures, statistics, exploratory data analysis, and practical software engineering.
                   </p>
-                </div>
+                </EducationScrollCard>
               </div>
 
               {/* Event Coordination Entry */}
               <div className="relative">
                 <div className="absolute -left-[31px] md:-left-[47px] top-1.5 w-4 h-4 rounded-full bg-blue-600 border-4 border-[#07090E]" />
-                <div className="p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4">
+                <EducationScrollCard
+                  direction="right"
+                  className="relative p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-mono text-blue-400">Technical Leadership</span>
                     <span className="text-xs text-slate-400">2026 - 2027</span>
@@ -916,19 +1268,22 @@ export default function App() {
                   <p className="text-sm text-slate-400 leading-relaxed">
                     Coordinated technical registrations, participant communications, team organization, and logistics for CloudSphere and Thamizh Hack Fest 2026, ensuring seamless event execution and fostering collaborative student coding environments.
                   </p>
-                </div>
+                </EducationScrollCard>
               </div>
 
               {/* Internships Placeholder */}
               <div className="relative">
                 <div className="absolute -left-[31px] md:-left-[47px] top-1.5 w-4 h-4 rounded-full bg-slate-700 border-4 border-[#07090E]" />
-                <div className="p-8 rounded-2xl bg-[#0D121F]/60 border border-slate-800/80 flex flex-col gap-3">
+                <EducationScrollCard
+                  direction="left"
+                  className="relative p-8 rounded-2xl bg-[#0D121F]/60 border border-slate-800/80 flex flex-col gap-3"
+                >
                   <span className="text-xs font-mono text-slate-400">Upcoming Opportunities</span>
                   <h3 className="text-lg font-bold text-slate-300">AI/ML, Data Science, or Data Analyst Internship</h3>
                   <p className="text-sm text-slate-400 leading-relaxed">
                     Seeking internship roles where I can apply my foundational skills in Python, data preprocessing, machine learning, and web development to contribute to impactful real-world projects.
                   </p>
-                </div>
+                </EducationScrollCard>
               </div>
 
             </div>
@@ -937,10 +1292,10 @@ export default function App() {
         </section>
 
         {/* SKILLS & TOOLS SECTION */}
-        <section id="skills" className="py-16 md:py-20 border-b border-slate-800/60">
+        <section id="skills" className="portfolio-section py-16 md:py-20 border-b border-slate-800/60">
           <div className="max-w-7xl mx-auto px-6">
             
-            <div className="max-w-3xl mb-10 md:mb-12">
+            <motion.div {...scrollReveal('up')} className="max-w-3xl mb-10 md:mb-12">
               <span className="text-xs font-mono text-cyan-400 tracking-wider">04 // CAPABILITIES</span>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">
                 Skills & Tools
@@ -948,11 +1303,14 @@ export default function App() {
               <p className="text-slate-400 text-sm mt-2">
                 Technologies and tools I have explored and utilized in my coursework and projects.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <ResponsiveCardCarousel direction="right" desktopCards={4}>
               {skillsData.map((group, idx) => (
-                <div key={idx} className="p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-6">
+                <div
+                  key={idx}
+                  className="h-full p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-6"
+                >
                   <h3 className="text-lg font-bold text-white border-b border-slate-800 pb-3">
                     {group.category}
                   </h3>
@@ -966,16 +1324,16 @@ export default function App() {
                   </ul>
                 </div>
               ))}
-            </div>
+            </ResponsiveCardCarousel>
 
           </div>
         </section>
 
         {/* ACHIEVEMENTS & ACTIVITIES SECTION */}
-        <section id="achievements" className="py-16 md:py-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
+        <section id="achievements" className="portfolio-section py-16 md:py-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
           <div className="max-w-7xl mx-auto px-6">
             
-            <div className="max-w-3xl mb-10 md:mb-12">
+            <motion.div {...scrollReveal('up')} className="max-w-3xl mb-10 md:mb-12">
               <span className="text-xs font-mono text-cyan-400 tracking-wider">05 // RECOGNITION</span>
               <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mt-2">
                 Achievements & Activities
@@ -983,11 +1341,11 @@ export default function App() {
               <p className="text-slate-400 text-sm mt-2">
                 Verified leadership, event coordination, and technical participation.
               </p>
-            </div>
+            </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <ResponsiveCardCarousel direction="left" desktopCards={2}>
               
-              <div className="p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4">
+              <div className="h-full p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4">
                 <div className="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
                   <Users className="w-6 h-6" />
                 </div>
@@ -997,7 +1355,7 @@ export default function App() {
                 </p>
               </div>
 
-              <div className="p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4">
+              <div className="h-full p-8 rounded-2xl bg-[#0D121F] border border-slate-800 flex flex-col gap-4">
                 <div className="w-12 h-12 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
                   <Award className="w-6 h-6" />
                 </div>
@@ -1007,17 +1365,17 @@ export default function App() {
                 </p>
               </div>
 
-            </div>
+            </ResponsiveCardCarousel>
 
           </div>
         </section>
 
         {/* CONTACT SECTION */}
-        <section id="contact" aria-labelledby="contact-heading" className="relative isolate overflow-hidden border-b border-slate-800/60 bg-[#08111F] py-20 sm:py-24 md:py-28">
+        <section id="contact" aria-labelledby="contact-heading" className="portfolio-section relative isolate overflow-hidden border-b border-slate-800/60 bg-[#08111F] py-20 sm:py-24 md:py-28">
           <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-blue-600/10 blur-[120px]" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[140px]" />
           <div className="relative z-10 mx-auto max-w-7xl px-6">
-            <div className="text-center">
+            <motion.div {...scrollReveal('up')} className="text-center">
               <h2 id="contact-heading" className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
                 Contact Me
               </h2>
@@ -1033,10 +1391,10 @@ export default function App() {
                 {copiedEmail ? 'Email copied' : 'Copy email'}
                 {copiedEmail ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4 transition-transform group-hover:scale-110" />}
               </button>
-            </div>
+            </motion.div>
 
             <div className="mt-20 grid gap-12 text-center sm:mt-24 sm:gap-8 md:grid-cols-2 lg:mt-28 lg:grid-cols-3 lg:gap-16">
-              <div>
+              <motion.div {...scrollReveal('left')}>
                 <h3 className="text-xl font-bold text-cyan-300">Email</h3>
                 <a
                   href="mailto:godwinjijo789@gmail.com"
@@ -1047,9 +1405,9 @@ export default function App() {
 
                 <h3 className="mt-8 text-xl font-bold text-cyan-300">Location</h3>
                 <p className="mt-2 text-base font-medium text-slate-300 sm:text-lg">Chennai, Tamil Nadu, India</p>
-              </div>
+              </motion.div>
 
-              <div>
+              <motion.div {...scrollReveal('left', 0.1)}>
                 <h3 className="text-xl font-bold text-cyan-300">Social Media</h3>
                 <ul className="mt-2 space-y-1.5">
                   <li>
@@ -1073,9 +1431,12 @@ export default function App() {
                     </a>
                   </li>
                 </ul>
-              </div>
+              </motion.div>
 
-              <div className="md:col-span-2 md:mx-auto md:w-full md:max-w-lg lg:col-span-1 lg:max-w-none">
+              <motion.div
+                {...scrollReveal('right', 0.15)}
+                className="md:col-span-2 md:mx-auto md:w-full md:max-w-lg lg:col-span-1 lg:max-w-none"
+              >
                 <h3 className="text-xl font-bold text-cyan-300">Write Me &amp; We’ll Talk</h3>
                 <p className="mx-auto mt-2 max-w-xs text-base leading-7 text-slate-300">
                   Interested in Data Science, AI, or Machine Learning? Let's connect and build intelligent solutions together.
@@ -1086,11 +1447,12 @@ export default function App() {
                 >
                   Get in touch <ArrowUpRight className="h-4 w-4" />
                 </a>
-              </div>
+              </motion.div>
             </div>
           </div>
         </section>
       </main>
+      </MotionConfig>
 
       {/* FOOTER */}
       <footer className="bg-[#05070B] border-t border-slate-800 py-12">
@@ -1175,7 +1537,8 @@ export default function App() {
 
               <div>
                 <h4 className="text-xs font-mono text-cyan-400 tracking-wider mb-2">01. OVERVIEW</h4>
-                <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{selectedProject.overview}</p>
+                <p className="text-slate-300 text-sm sm:text-base leading-relaxed">{selectedProject.description}</p>
+                <p className="mt-2 text-slate-300 text-sm sm:text-base leading-relaxed">{selectedProject.overview}</p>
               </div>
 
               <div>
@@ -1278,40 +1641,6 @@ export default function App() {
 
             </div>
 
-          </div>
-        </div>
-      )}
-
-      {previewProjectImage && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Full-size image for ${previewProjectImage.title}`}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-3 backdrop-blur-sm sm:p-6"
-        >
-          <button
-            type="button"
-            onClick={() => setPreviewProjectImage(null)}
-            aria-label="Close full-size image"
-            className="absolute inset-0 h-full w-full cursor-zoom-out"
-          />
-          <div className="relative z-10 flex max-h-full max-w-full flex-col items-center gap-3">
-            <div className="flex w-full items-center justify-between gap-4 text-white">
-              <h2 className="text-sm font-semibold sm:text-base">{previewProjectImage.title}</h2>
-              <button
-                type="button"
-                onClick={() => setPreviewProjectImage(null)}
-                aria-label="Close full-size image"
-                className="rounded-lg bg-slate-800/80 p-2 text-slate-200 transition-colors hover:bg-slate-700 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <img
-              src={previewProjectImage.image}
-              alt={previewProjectImage.imageAlt}
-              className="max-h-[calc(100vh-6rem)] max-w-[96vw] object-contain"
-            />
           </div>
         </div>
       )}
