@@ -8,9 +8,9 @@ import { motion, AnimatePresence, MotionConfig, useAnimationControls, useScroll,
 import { 
   Terminal, Cpu, Database, Globe, Layers, GitBranch, Download, 
   ExternalLink, Github, Mail, Linkedin, Phone, MapPin, Award, 
-  BookOpen, Code2, CheckCircle2, ChevronRight, X, ArrowUp, 
+  BookOpen, Code2, CheckCircle2, ChevronRight, X,
   Menu, Sparkles, Send, FileText, Layers as LayersIcon,
-  Server, Shield, Users, Calendar, ArrowRight, Check, Copy, ArrowUpRight
+  Server, Shield, Users, Calendar, ArrowRight, Check, Copy, ArrowUpRight, Instagram
 } from 'lucide-react';
 
 const CARD_SLIDE_DURATION = 1.1;
@@ -441,16 +441,10 @@ export default function App() {
   const [resumeModalOpen, setResumeModalOpen] = useState(false);
   const [datasetViewerOpen, setDatasetViewerOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [showScrollTop, setShowScrollTop] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
   const touchGlowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 400);
-    };
-    window.addEventListener('scroll', handleScroll);
-
     const cursorGlow = cursorGlowRef.current;
     const touchGlow = touchGlowRef.current;
     const supportsCursorGlow = window.matchMedia(
@@ -569,7 +563,6 @@ export default function App() {
     }
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
       if (supportsCursorGlow) {
         window.removeEventListener('pointermove', handlePointerMove);
         document.removeEventListener('pointerleave', hideCursorGlow);
@@ -1438,15 +1431,28 @@ export default function App() {
                 className="md:col-span-2 md:mx-auto md:w-full md:max-w-lg lg:col-span-1 lg:max-w-none"
               >
                 <h3 className="text-xl font-bold text-cyan-300">Write Me &amp; We’ll Talk</h3>
-                <p className="mx-auto mt-2 max-w-xs text-base leading-7 text-slate-300">
-                  Interested in Data Science, AI, or Machine Learning? Let's connect and build intelligent solutions together.
-                </p>
-                <a
-                  href="mailto:godwinjijo789@gmail.com"
-                  className="mt-3 inline-flex items-center gap-2 text-lg font-semibold text-slate-200 transition-colors hover:text-cyan-300"
-                >
-                  Get in touch <ArrowUpRight className="h-4 w-4" />
-                </a>
+                <ul className="mt-3 space-y-1.5">
+                  <li>
+                    <a
+                      href="https://wa.me/919345525709"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
+                    >
+                      <Phone className="h-4 w-4" /> WhatsApp <ArrowUpRight className="h-4 w-4" />
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://instagram.com/godwi_njijo"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
+                    >
+                      <Instagram className="h-4 w-4" /> Instagram <ArrowUpRight className="h-4 w-4" />
+                    </a>
+                  </li>
+                </ul>
               </motion.div>
             </div>
           </div>
@@ -1456,54 +1462,12 @@ export default function App() {
 
       {/* FOOTER */}
       <footer className="portfolio-footer bg-[#05070B] border-t border-slate-800 py-12 lg:py-6">
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-8 lg:gap-4">
-          <div className="flex flex-col items-center md:items-start gap-1">
-            <span className="text-base font-bold text-white">Godwin Jijo R</span>
-            <span className="text-xs text-slate-400">AI & Data Science · Mohamed Sathak A.J. College of Engineering, Chennai</span>
-          </div>
-
-          {/* Connect Component */}
-          <div className="flex flex-col items-center gap-2">
-            <span className="text-xs font-mono text-cyan-400 tracking-wider">CONNECT WITH ME</span>
-            <div className="flex items-center gap-4">
-              <a
-                href="https://github.com/godwinjijo789"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-2 transition-colors"
-              >
-                <Github className="w-4 h-4 text-cyan-400" />
-                <span>GitHub</span>
-                <ExternalLink className="w-3 h-3 text-slate-500" />
-              </a>
-
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-2 transition-colors"
-              >
-                <Linkedin className="w-4 h-4 text-blue-400" />
-                <span>LinkedIn</span>
-                <ExternalLink className="w-3 h-3 text-slate-500" />
-              </a>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-center md:items-end gap-2">
-            <div className="text-xs text-slate-500">
-              © {new Date().getFullYear()} Godwin Jijo R. All rights reserved.
-            </div>
-
-            {showScrollTop && (
-              <button
-                onClick={() => scrollToSection('home')}
-                className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
-              >
-                <span>Back to Top</span>
-                <ArrowUp className="w-4 h-4" />
-              </button>
-            )}
+        <div className="max-w-7xl mx-auto px-6 flex justify-center">
+          <div className="flex flex-col items-center gap-1 text-xs text-slate-500">
+            <span>
+              All Rights Reserved By <span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text font-semibold text-transparent">Godwin Jijo</span>
+            </span>
+            <span>© 2026</span>
           </div>
         </div>
       </footer>
