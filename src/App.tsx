@@ -4,17 +4,135 @@
  */
 
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { motion, AnimatePresence, MotionConfig, useAnimationControls, useScroll, useTransform } from 'motion/react';
+import { motion, MotionConfig, useAnimationControls, useMotionValue, useScroll, useSpring, useTransform } from 'motion/react';
 import { 
   Terminal, Cpu, Database, Globe, Layers, GitBranch, Download, 
   ExternalLink, Github, Mail, Linkedin, Phone, MapPin, Award, 
   BookOpen, Code2, CheckCircle2, ChevronRight, X,
-  Menu, Sparkles, Send, FileText, Layers as LayersIcon,
-  Server, Shield, Users, Calendar, ArrowRight, Check, Copy, ArrowUpRight, Instagram
+  Menu, Send, FileText, Layers as LayersIcon,
+  Server, Shield, Users, Calendar, Check, Copy, ArrowUpRight, Instagram
 } from 'lucide-react';
 
 const CARD_SLIDE_DURATION = 1.1;
 const CARD_SLIDE_INTERVAL = 2000;
+
+function usePrefersReducedMotion() {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  useEffect(() => {
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => setPrefersReducedMotion(motionPreference.matches);
+
+    updatePreference();
+    motionPreference.addEventListener('change', updatePreference);
+    return () => motionPreference.removeEventListener('change', updatePreference);
+  }, []);
+
+  return prefersReducedMotion;
+}
+
+function HeroNameReveal() {
+  const name = 'Godwin Jijo R';
+  const lines = ['Godwin', 'Jijo R'];
+  const reduceMotion = usePrefersReducedMotion();
+  let letterIndex = 0;
+
+  return (
+    <>
+      <span aria-hidden="true" className="hero-name-lines">
+        {lines.map(line => (
+          <span key={line} className="hero-name-line">
+            {Array.from(line).map(letter => {
+              const index = letterIndex++;
+              return (
+                <motion.span
+                  key={`${letter}-${index}`}
+                  className="inline-block"
+                  initial={reduceMotion ? false : { opacity: 0, y: 18, clipPath: 'inset(0 0 100% 0)' }}
+                  animate={{ opacity: 1, y: 0, clipPath: 'inset(0 0 0% 0)' }}
+                  transition={{ duration: 0.65, delay: 0.25 + index * 0.035, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {letter === ' ' ? '\u00a0' : letter}
+                </motion.span>
+              );
+            })}
+          </span>
+        ))}
+      </span>
+      <span className="sr-only">{name}</span>
+    </>
+  );
+}
+
+function SlidingTitleLine({ text, className, delay = 0 }: { text: string; className: string; delay?: number }) {
+  const letters = Array.from(text);
+  const gradientLine = className === 'hero-title-data';
+
+  return (
+    <span aria-hidden="true" className={`hero-title-line-mask ${className}`}>
+      {letters.map((letter, index) => (
+        <span
+          key={`${letter}-${index}`}
+          className={`hero-title-letter ${gradientLine ? 'hero-title-data-letter' : ''}`}
+          style={{
+            animationDelay: `${delay + index * 0.045}s`,
+            ...(gradientLine
+              ? { backgroundPosition: `${(index / Math.max(letters.length - 1, 1)) * 100}% center` }
+              : {})
+          }}
+        >
+          {letter === ' ' ? '\u00a0' : letter}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function HeroPortrait() {
+  const reduceMotion = usePrefersReducedMotion();
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const springX = useSpring(pointerX, { stiffness: 140, damping: 22 });
+  const springY = useSpring(pointerY, { stiffness: 140, damping: 22 });
+  const rotateX = useTransform(springY, [-1, 1], [10, -10]);
+  const rotateY = useTransform(springX, [-1, 1], [-10, 10]);
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion || event.pointerType !== 'mouse') return;
+
+    const bounds = event.currentTarget.getBoundingClientRect();
+    pointerX.set(((event.clientX - bounds.left) / bounds.width - 0.5) * 2);
+    pointerY.set(((event.clientY - bounds.top) / bounds.height - 0.5) * 2);
+  };
+
+  const resetPointer = () => {
+    pointerX.set(0);
+    pointerY.set(0);
+  };
+
+  return (
+    <div className="hero-portrait-shell order-2 relative mx-auto w-[min(68vw,18rem)] sm:w-[min(50vw,20rem)] xl:w-[min(29vw,26rem)]">
+      <div aria-hidden="true" className="hero-portrait-light" />
+      <motion.div
+        className="hero-portrait-motion"
+        initial={reduceMotion ? false : { opacity: 0, y: 24, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 1, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={resetPointer}
+        style={{ rotateX, rotateY, transformPerspective: 900 }}
+      >
+        <img
+          src="/images/profile.jpeg"
+          alt="Godwin Jijo R"
+          className="hero-portrait-image aspect-[3/4] w-full object-contain object-top"
+        />
+      </motion.div>
+    </div>
+  );
+}
 
 interface Project {
   id: string;
@@ -435,6 +553,7 @@ function ResponsiveCardCarousel({
 }
 
 export default function App() {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const [activeNav, setActiveNav] = useState('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -443,6 +562,22 @@ export default function App() {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const cursorGlowRef = useRef<HTMLDivElement>(null);
   const touchGlowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+
+    const sections = document.querySelectorAll<HTMLElement>('.portfolio-section:not(#home)');
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-revealed');
+        currentObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.12 });
+
+    sections.forEach(section => observer.observe(section));
+    return () => observer.disconnect();
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const cursorGlow = cursorGlowRef.current;
@@ -879,27 +1014,19 @@ export default function App() {
         Skip to content
       </a>
       
-      {/* TOP NAVIGATION BAR (Top Bar Contract: Brand, Contact, Resume) */}
+      {/* TOP NAVIGATION BAR */}
       <header className="sticky top-0 z-50 bg-[#07090E]/90 backdrop-blur-md border-b border-slate-800/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-20 flex items-center justify-between gap-4">
           
-          {/* Zone 1: Brand Wordmark / Monogram */}
+          {/* Brand wordmark */}
           <a 
             href="#home" 
             onClick={(e) => { e.preventDefault(); scrollToSection('home'); }}
-            className="flex items-center gap-2.5 sm:gap-3 group shrink-0"
+            className="group shrink-0"
           >
-            <img
-              src="/images/profile-logo.jpeg"
-              alt="Godwin Jijo R"
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full object-cover object-center border-2 border-cyan-400 shadow-lg shadow-blue-500/30 group-hover:scale-105 transition-transform"
-            />
-            <div className="flex flex-col">
-              <span className="text-sm sm:text-base font-bold tracking-tight text-white group-hover:text-cyan-400 transition-colors whitespace-nowrap">
-                Godwin Jijo R
-              </span>
-              <span className="text-[10px] sm:text-xs text-slate-400 font-mono tracking-wider">AI & Data Science</span>
-            </div>
+            <span className="text-sm sm:text-base font-bold tracking-tight text-white group-hover:text-cyan-400 transition-colors whitespace-nowrap">
+              Godwin Jijo R
+            </span>
           </a>
 
           <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-1">
@@ -908,12 +1035,13 @@ export default function App() {
               { id: 'projects', label: 'Projects' },
               { id: 'skills', label: 'Skills' },
               { id: 'contact', label: 'Contact' }
-            ].map(({ id, label }) => (
+            ].map(({ id, label }, index) => (
               <button
                 key={id}
                 onClick={() => scrollToSection(id)}
                 aria-current={activeNav === id ? 'location' : undefined}
-                className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                style={{ animationDelay: `${index * 70}ms` }}
+                className={`nav-link px-3 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   activeNav === id ? 'text-cyan-300 bg-slate-800/70' : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
                 }`}
               >
@@ -923,13 +1051,6 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <button
-              onClick={() => setResumeModalOpen(true)}
-              className="px-3 sm:px-4 py-2 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-white bg-blue-600 hover:bg-blue-500 rounded-lg shadow-md shadow-blue-600/30 transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Resume</span>
-            </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(open => !open)}
@@ -949,12 +1070,13 @@ export default function App() {
               { id: 'projects', label: 'Projects' },
               { id: 'skills', label: 'Skills' },
               { id: 'contact', label: 'Contact' }
-            ].map(({ id, label }) => (
+            ].map(({ id, label }, index) => (
               <button
                 key={id}
                 onClick={() => scrollToSection(id)}
                 aria-current={activeNav === id ? 'location' : undefined}
-                className={`w-full px-3 py-3 text-left rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                style={{ animationDelay: `${index * 70}ms` }}
+                className={`nav-link w-full px-3 py-3 text-left rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                   activeNav === id ? 'text-cyan-300 bg-slate-800/70' : 'text-slate-300 hover:text-white hover:bg-slate-800/50'
                 }`}
               >
@@ -968,90 +1090,66 @@ export default function App() {
       <MotionConfig reducedMotion="user">
       <main id="main-content" tabIndex={-1}>
         {/* HERO SECTION */}
-        <section id="home" className="portfolio-section relative pt-12 pb-12 md:pt-20 md:pb-16 overflow-hidden border-b border-slate-800/60">
-          {/* Subtle background glow gradients */}
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-600/10 blur-[140px] rounded-full pointer-events-none" />
-          <div className="absolute top-1/3 right-10 w-[400px] h-[400px] bg-cyan-500/10 blur-[120px] rounded-full pointer-events-none" />
+        <section id="home" className="portfolio-section hero-section relative flex flex-col items-stretch overflow-hidden border-b border-slate-800/60 xl:flex-row xl:items-center">
+          <div className="hero-ambient hero-ambient-left" aria-hidden="true" />
+          <div className="hero-ambient hero-ambient-right" aria-hidden="true" />
 
-          <div className="max-w-6xl mx-auto px-6 relative z-10 flex flex-col items-center md:flex-row md:items-center md:gap-14">
-            
-            {/* Profile image appears above the intro on mobile and to its right on desktop. */}
-            <motion.div {...scrollReveal('right')} className="relative group mb-8 md:mb-0 md:order-last md:shrink-0">
-              <div className="absolute -inset-1.5 rounded-3xl bg-gradient-to-r from-blue-600 via-cyan-500 to-indigo-600 opacity-60 blur-lg group-hover:opacity-100 transition-opacity" />
-              <div className="relative w-56 h-72 sm:w-64 sm:h-80 lg:w-72 lg:h-96 rounded-2xl overflow-hidden border-2 border-slate-700 bg-[#0D121F] shadow-2xl">
-                <img
-                  src="/images/profile.jpeg"
-                  alt="Godwin Jijo R"
-                  className="w-full h-full object-cover object-top"
-                />
-              </div>
-            </motion.div>
+          <div className="hero-layout relative z-10 mx-auto grid w-full max-w-[90rem] grid-cols-1 items-center gap-8 px-6 py-12 sm:px-8 md:gap-10 xl:grid-cols-[minmax(0,1.05fr)_minmax(22rem,1fr)_minmax(0,0.95fr)] xl:gap-8 xl:px-10 xl:py-8">
+            <motion.div
+              className="order-1 flex flex-col items-center gap-5 text-center xl:mt-8 xl:self-start xl:items-start xl:text-left"
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -18 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.8, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <span className="hero-greeting">Hello, I'm</span>
 
-            {/* Typography & CTAs */}
-            <motion.div {...scrollReveal('left')} className="flex flex-col items-center gap-6 text-center md:flex-1 md:items-start md:text-left">
-              <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-800/60 border border-slate-700/60 text-cyan-400 text-xs font-mono tracking-wider w-fit">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>HELLO, I'M</span>
-              </div>
-
-              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white">
-                Godwin Jijo R
+              <h1 className="hero-name">
+                <HeroNameReveal />
               </h1>
-
-              <div className="text-xl sm:text-2xl font-semibold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400">
-                AI & Data Science Student
-              </div>
-
-              <p className="text-lg text-slate-300 font-normal leading-relaxed max-w-2xl">
-                I build practical AI solutions, explore data, and turn ideas into useful digital experiences.
-              </p>
-
-              <p className="text-sm text-slate-400 leading-relaxed max-w-2xl">
-                I’m an AI & Data Science student passionate about machine learning, data analysis, intelligent automation, and building applications that solve real-world problems.
-              </p>
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap justify-center md:justify-start items-center gap-4 pt-2">
-                <button
-                  onClick={() => scrollToSection('projects')}
-                  className="px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition-all shadow-lg shadow-blue-600/30 flex items-center gap-2 group cursor-pointer"
-                >
-                  <span>View My Projects</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </button>
-
-                <a
-                  href="/Godwin_Jijo_R_Resume.pdf"
-                  download="Godwin_Jijo_R_Resume.pdf"
-                  className="px-6 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition-all border border-slate-700 flex items-center gap-2 cursor-pointer"
-                >
-                  <Download className="w-4 h-4 text-cyan-400" />
-                  <span>Download Resume</span>
-                </a>
-
-              </div>
-
-              {/* Technology Tags */}
-              <div className="pt-6 border-t border-slate-800/80 flex flex-wrap justify-center md:justify-start items-center gap-3 text-xs text-slate-400">
-                <span className="text-slate-500 font-mono">EXPLORING:</span>
-                <span className="text-slate-300">Python</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-slate-300">Data Science</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-slate-300">Machine Learning</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-slate-300">Deep Learning</span>
-                <span className="text-slate-600">·</span>
-                <span className="text-slate-300">Web Development</span>
-              </div>
             </motion.div>
 
+            <HeroPortrait />
+
+            <div className="hero-title-block order-3 flex flex-col items-center gap-3 text-center xl:mt-8 xl:w-full xl:self-start xl:items-start xl:text-left">
+              <span aria-hidden="true" className="hero-title-kicker">Aspiring</span>
+              <h2 className="hero-professional-title">
+                <span className="sr-only">Aspiring Data Scientist &amp; AI Developer</span>
+                <span aria-hidden="true" className="hero-professional-lines">
+                  <SlidingTitleLine text="Data Scientist" className="hero-title-data" delay={0.08} />
+                  <SlidingTitleLine text="& AI Developer" className="hero-title-role" delay={0.28} />
+                </span>
+              </h2>
+            </div>
+          </div>
+
+          <div className="hero-footer">
+            <nav className="hero-social-rail" aria-label="Social profiles">
+              {[
+                { label: 'LinkedIn', href: 'https://linkedin.com', icon: <Linkedin className="h-5 w-5" /> },
+                { label: 'GitHub', href: 'https://github.com/godwinjijo789', icon: <Github className="h-5 w-5" /> },
+                { label: 'Instagram', href: 'https://instagram.com/godwi_njijo', icon: <Instagram className="h-5 w-5" /> }
+              ].map(({ label, href, icon }, index) => (
+                <a key={label} className="hero-social-link" href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+                  <span className="hero-social-icon" style={{ animationDelay: `${index * 150}ms` }}>
+                    {icon}
+                  </span>
+                </a>
+              ))}
+            </nav>
+            <button
+              type="button"
+              onClick={() => setResumeModalOpen(true)}
+              className="hero-resume-link"
+            >
+              <span>Resume</span>
+              <FileText className="h-[18px] w-[18px]" />
+            </button>
           </div>
         </section>
 
         {/* ABOUT ME SECTION */}
         <section id="about" className="portfolio-section pt-10 pb-16 md:pt-14 md:pb-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
-          <div className="max-w-7xl mx-auto px-6">
+          <div className="section-content max-w-7xl mx-auto px-6">
             
             <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] items-center gap-8 mb-10 md:mb-12">
               <motion.div {...scrollReveal('left')} className="max-w-3xl">
@@ -1113,7 +1211,7 @@ export default function App() {
 
         {/* PROJECTS SECTION */}
         <section id="projects" className="portfolio-section py-16 md:py-20 border-b border-slate-800/60">
-          <div className="max-w-7xl mx-auto px-6">
+          <div className="section-content max-w-7xl mx-auto px-6">
             
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-12 gap-6">
               <div>
@@ -1212,7 +1310,7 @@ export default function App() {
 
         {/* EXPERIENCE & EDUCATION SECTION */}
         <section id="experience" className="portfolio-section py-16 md:py-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
-          <div className="max-w-7xl mx-auto px-6">
+          <div className="section-content max-w-7xl mx-auto px-6">
             
             <div className="max-w-3xl mb-10 md:mb-12">
               <span className="text-xs font-mono text-cyan-400 tracking-wider">03 // TIMELINE</span>
@@ -1286,7 +1384,7 @@ export default function App() {
 
         {/* SKILLS & TOOLS SECTION */}
         <section id="skills" className="portfolio-section py-16 md:py-20 border-b border-slate-800/60">
-          <div className="max-w-7xl mx-auto px-6">
+          <div className="section-content max-w-7xl mx-auto px-6">
             
             <motion.div {...scrollReveal('up')} className="max-w-3xl mb-10 md:mb-12">
               <span className="text-xs font-mono text-cyan-400 tracking-wider">04 // CAPABILITIES</span>
@@ -1324,7 +1422,7 @@ export default function App() {
 
         {/* ACHIEVEMENTS & ACTIVITIES SECTION */}
         <section id="achievements" className="portfolio-section py-16 md:py-20 border-b border-slate-800/60 bg-[#0A0E17]/50">
-          <div className="max-w-7xl mx-auto px-6">
+          <div className="section-content max-w-7xl mx-auto px-6">
             
             <motion.div {...scrollReveal('up')} className="max-w-3xl mb-10 md:mb-12">
               <span className="text-xs font-mono text-cyan-400 tracking-wider">05 // RECOGNITION</span>
@@ -1367,7 +1465,7 @@ export default function App() {
         <section id="contact" aria-labelledby="contact-heading" className="contact-last-section portfolio-section relative isolate overflow-hidden border-b border-slate-800/60 bg-[#08111F] py-20 sm:py-24 md:py-28 lg:py-10">
           <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-blue-600/10 blur-[120px]" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 right-0 h-96 w-96 rounded-full bg-cyan-500/10 blur-[140px]" />
-          <div className="relative z-10 mx-auto max-w-7xl px-6">
+          <div className="section-content relative z-10 mx-auto max-w-7xl px-6">
             <motion.div {...scrollReveal('up')} className="text-center">
               <h2 id="contact-heading" className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
                 Contact Me
@@ -1408,9 +1506,9 @@ export default function App() {
                       href="https://linkedin.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
+                      className="contact-social-link inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
                     >
-                      LinkedIn <ArrowUpRight className="h-4 w-4" />
+                      LinkedIn <ArrowUpRight className="social-arrow h-4 w-4" />
                     </a>
                   </li>
                   <li>
@@ -1418,9 +1516,9 @@ export default function App() {
                       href="https://github.com/godwinjijo789"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
+                      className="contact-social-link inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
                     >
-                      GitHub <ArrowUpRight className="h-4 w-4" />
+                      GitHub <ArrowUpRight className="social-arrow h-4 w-4" />
                     </a>
                   </li>
                 </ul>
@@ -1437,9 +1535,9 @@ export default function App() {
                       href="https://wa.me/919345525709"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
+                      className="contact-social-link inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
                     >
-                      <Phone className="h-4 w-4" /> WhatsApp <ArrowUpRight className="h-4 w-4" />
+                      <Phone className="h-4 w-4" /> WhatsApp <ArrowUpRight className="social-arrow h-4 w-4" />
                     </a>
                   </li>
                   <li>
@@ -1447,9 +1545,9 @@ export default function App() {
                       href="https://instagram.com/godwi_njijo"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
+                      className="contact-social-link inline-flex items-center gap-2 text-lg font-medium text-slate-200 transition-colors hover:text-cyan-300"
                     >
-                      <Instagram className="h-4 w-4" /> Instagram <ArrowUpRight className="h-4 w-4" />
+                      <Instagram className="h-4 w-4" /> Instagram <ArrowUpRight className="social-arrow h-4 w-4" />
                     </a>
                   </li>
                 </ul>
